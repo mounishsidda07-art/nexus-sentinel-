@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SentinelAI — Technical Specification & Architecture Report</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary: #0D0F12;
+      --bg-card: #14161A;
+      --bg-hover: #1A1D22;
+      --accent-teal: #2DD4C8;
+      --accent-magenta: #E85D8A;
+      --text-main: #E8E8E8;
+      --text-muted: #8A8D93;
+      --border-color: #2A2D33;
+      --code-bg: #1E222A;
+      --status-low: #10B981;
+      --status-med: #F59E0B;
+      --status-high: #F97316;
+      --status-crit: #EF4444;
+    }
+
+    [data-theme="light"] {
+      --bg-primary: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --bg-hover: #F1F5F9;
+      --accent-teal: #0D9488;
+      --accent-magenta: #E11D48;
+      --text-main: #0F172A;
+      --text-muted: #475569;
+      --border-color: #E2E8F0;
+      --code-bg: #F1F5F9;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.6;
+      padding-bottom: 80px;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    /* Top Action Bar (Hidden in Print) */
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background: rgba(13, 15, 18, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-color);
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    [data-theme="light"] .top-bar {
+      background: rgba(248, 250, 252, 0.85);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-indicator {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background-color: var(--accent-teal);
+      box-shadow: 0 0 10px var(--accent-teal);
+    }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: 1px solid var(--border-color);
+      background: var(--bg-card);
+      color: var(--text-main);
+      text-decoration: none;
+    }
+
+    .btn:hover {
+      background: var(--bg-hover);
+      border-color: var(--accent-teal);
+    }
+
+    .btn-primary {
+      background: var(--accent-teal);
+      color: #0D0F12;
+      border-color: var(--accent-teal);
+    }
+
+    .btn-primary:hover {
+      background: #22c5b8;
+      box-shadow: 0 0 15px rgba(45, 212, 200, 0.3);
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 960px;
+      margin: 40px auto;
+      padding: 0 24px;
+    }
+
+    header {
+      margin-bottom: 48px;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 32px;
+    }
+
+    h1 {
+      font-size: 36px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      margin-bottom: 12px;
+      background: linear-gradient(135deg, var(--text-main) 0%, var(--text-muted) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      font-size: 18px;
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    /* Sections */
+    section {
+      margin-bottom: 48px;
+    }
+
+    h2 {
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--accent-teal);
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    h2::before {
+      content: "";
+      display: inline-block;
+      width: 6px;
+      height: 22px;
+      background: var(--accent-teal);
+      border-radius: 3px;
+    }
+
+    h3 {
+      font-size: 16px;
+      font-weight: 600;
+      margin: 24px 0 12px 0;
+      color: var(--text-main);
+    }
+
+    p {
+      color: var(--text-main);
+      margin-bottom: 16px;
+      font-size: 14px;
+    }
+
+    ul {
+      margin-left: 20px;
+      margin-bottom: 20px;
+    }
+
+    li {
+      font-size: 14px;
+      margin-bottom: 8px;
+      color: var(--text-main);
+    }
+
+    /* Executive Callout Box */
+    .callout {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-left: 4px solid var(--accent-teal);
+      padding: 24px;
+      border-radius: 8px;
+      margin-bottom: 32px;
+    }
+
+    .callout-title {
+      font-weight: 700;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent-teal);
+      margin-bottom: 8px;
+    }
+
+    /* Architecture Grid */
+    .arch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+      margin: 24px 0;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      padding: 20px;
+      border-radius: 8px;
+    }
+
+    .card h4 {
+      font-size: 15px;
+      color: var(--accent-teal);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Tables */
+    .table-responsive {
+      overflow-x: auto;
+      margin: 24px 0;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 13px;
+    }
+
+    th {
+      background: var(--bg-card);
+      padding: 12px 16px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-size: 11px;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    td {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border-color);
+      color: var(--text-main);
+      vertical-align: top;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background: var(--bg-hover);
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .badge-low { background: rgba(16, 185, 129, 0.15); color: var(--status-low); }
+    .badge-med { background: rgba(245, 158, 11, 0.15); color: var(--status-med); }
+    .badge-high { background: rgba(249, 115, 22, 0.15); color: var(--status-high); }
+    .badge-crit { background: rgba(239, 68, 68, 0.15); color: var(--status-crit); }
+
+    code {
+      font-family: 'JetBrains Mono', monospace;
+      background: var(--code-bg);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 12px;
+      color: var(--accent-teal);
+    }
+
+    .formula-box {
+      background: var(--code-bg);
+      border: 1px solid var(--border-color);
+      padding: 20px;
+      border-radius: 8px;
+      text-align: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      margin: 20px 0;
+      color: var(--text-main);
+    }
+
+    /* Print & PDF Export Rules */
+    @media print {
+      body {
+        background: #FFFFFF !important;
+        color: #1A1A1A !important;
+        font-size: 10pt;
+        padding: 0;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .container {
+        max-width: 100%;
+        margin: 0;
+        padding: 0;
+      }
+      header {
+        margin-bottom: 24px;
+        padding-bottom: 16px;
+      }
+      h1 {
+        font-size: 24pt;
+        color: #000000 !important;
+        -webkit-text-fill-color: #000000 !important;
+      }
+      h2 {
+        color: #008080 !important;
+        page-break-after: avoid;
+      }
+      h3, h4 {
+        color: #1A1A1A !important;
+        page-break-after: avoid;
+      }
+      .callout, .card, .table-responsive, .formula-box {
+        background: #FFFFFF !important;
+        border: 1px solid #CCCCCC !important;
+        box-shadow: none !important;
+        page-break-inside: avoid;
+      }
+      th {
+        background: #F1F5F9 !important;
+        color: #0F172A !important;
+        border-bottom: 2px solid #000 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      td {
+        border-bottom: 1px solid #DDDDDD !important;
+      }
+      .badge {
+        border: 1px solid currentColor;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      code {
+        background: #F8FAFC !important;
+        color: #008080 !important;
+        border: 1px solid #E2E8F0;
+      }
+      @page {
+        size: A4;
+        margin: 20mm 15mm 20mm 15mm;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Sticky Control Bar (Hidden when printing/saving to PDF) -->
+  <div class="top-bar no-print">
+    <div class="brand">
+      <div class="brand-indicator"></div>
+      <span>SentinelAI Report Generator</span>
+    </div>
+    <div class="actions">
+      <button class="btn" onclick="toggleTheme()" id="themeBtn">☀️ Toggle Theme</button>
+      <button class="btn btn-primary" onclick="window.print()">🖨️ Download / Save as PDF</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <header>
+      <h1>SentinelAI — Border Surveillance & Decision-Support Platform</h1>
+      <div class="subtitle">Consolidated Technical Specification, System Architecture & REST API Reference</div>
+    </header>
+
+    <!-- Executive Summary -->
+    <div class="callout">
+      <div class="callout-title">Executive Summary</div>
+      <p style="margin-bottom: 0;">
+        <b>SentinelAI</b> is an enterprise-grade, AI-assisted video surveillance and decision-support platform engineered specifically for border security, critical infrastructure monitoring, and perimeter defense. Unlike conventional surveillance systems that rely on passive recording or autonomous black-box alerting, SentinelAI is explicitly designed as a <b>human-in-the-loop decision-support system</b>. It bridges the gap between raw CCTV video feeds and actionable intelligence by processing multi-camera streams in real time, classifying objects with high precision, evaluating situational threat levels via configurable rules, and presenting visual evidence to human operators through a low-latency web interface.
+      </p>
+    </div>
+
+    <!-- 1. System Architecture -->
+    <section>
+      <h2>1. System Architecture & Data Flow</h2>
+      <p>SentinelAI follows a clean, decoupled three-tier architecture ensuring scalability, fault isolation, and low-latency state synchronization across all monitoring stations:</p>
+      
+      <div class="arch-grid">
+        <div class="card">
+          <h4>🎨 Presentation Layer (React 18 + Vite)</h4>
+          <p>Built for ultra-fast module bundling and hot module replacement. Employs Zustand (<code>CameraStore</code>) for centralized, low-overhead reactive state synchronization across 9 core command modules. Styled using a custom Enterprise SaaS dark-mode aesthetic with Chart.js telemetry graphs.</p>
+        </div>
+        <div class="card">
+          <h4>⚡ AI Inference Layer (FastAPI + OpenCV)</h4>
+          <p>Python FastAPI service with Uvicorn ASGI server providing high-throughput asynchronous request handling. Uses OpenCV and NumPy for frame matrix decoding and bounding box overlay rendering. The detection engine (<code>detector.py</code>) is model-agnostic.</p>
+        </div>
+        <div class="card">
+          <h4>🌦️ Environmental & Context Layer</h4>
+          <p>Integrates OpenWeatherMap hooks to evaluate visibility metrics (fog, precipitation, illumination). Environmental degradation dynamically adjusts detection confidence thresholds without artificially inflating security threat tiers.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Core Feature Modules -->
+    <section>
+      <h2>2. Core Feature Modules (Built & Verified)</h2>
+      
+      <h3>2.1 Live Video Wall & Multi-Camera Grid</h3>
+      <p>Supports 2×2, 3×3, and focused single-camera layouts. Bounding boxes are rendered in real time with dual-encoded visual cues: box outline color encodes object category (Red-orange=Human, Green=Animal, Blue=Vehicle, Purple=Foreign Object), while an inline risk badge displays evaluated threat severity. Clicking any tile opens a full-screen deep-dive modal with granular detection breakdown.</p>
+
+      <h3>2.2 Geospatial Map Module (Live Map)</h3>
+      <p>Interactive surveillance map plotting camera locations and active geofence boundaries. High and Critical risk alerts trigger a pulsing radial animation on camera pins. Includes integrated polygon geofence drawing tools to define restricted buffer zones and checkpoint gates. Clicking anomaly pins opens slide-over detail cards inline without leaving the map.</p>
+
+      <h3>2.3 Alert & Notification Engine</h3>
+      <p>Priority alert queue auto-sorting incidents by severity. Every alert includes Explainable AI reasoning text (e.g., <i>"Multiple persons detected converging inside Restricted Buffer Zone B during night hours"</i>). Features a manual false-alarm feedback loop where operators suppress recurring wildlife or shadow misfires for a configurable cooldown period.</p>
+
+      <h3>2.4 Analytics, Heatmaps & Reporting</h3>
+      <p>Tracks detection volume across camera locations over time to plot anomaly heatmaps and identify high-activity smuggling corridors. Synthesizes structured detection logs into executive summaries exportable as CSV or PDF.</p>
+    </section>
+
+    <!-- 3. Object Taxonomy Table -->
+    <section>
+      <h2>3. Object Classification Taxonomy & Risk Baseline</h2>
+      <p>SentinelAI categorizes detected entities into four primary classes, each with specialized sub-classification rules:</p>
+      
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>Subtype</th>
+              <th>Trigger Condition</th>
+              <th>Baseline Risk</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>Human</b></td>
+              <td>Single Person</td>
+              <td>1 person detected in patrol zone</td>
+              <td><span class="badge badge-med">Medium</span></td>
+            </tr>
+            <tr>
+              <td><b>Human</b></td>
+              <td>Group Formation</td>
+              <td>2–4 individuals converging in close proximity</td>
+              <td><span class="badge badge-high">Med–High</span></td>
+            </tr>
+            <tr>
+              <td><b>Human</b></td>
+              <td>Crowd / Large Group</td>
+              <td>5+ individuals with coordinated movement</td>
+              <td><span class="badge badge-crit">Critical</span></td>
+            </tr>
+            <tr>
+              <td><b>Human</b></td>
+              <td>Loitering Person</td>
+              <td>Persistent tracking ID present >60s</td>
+              <td><span class="badge badge-high">High</span></td>
+            </tr>
+            <tr>
+              <td><b>Human</b></td>
+              <td>Crawling / Low Profile</td>
+              <td>Unusual posture / low aspect ratio near fence</td>
+              <td><span class="badge badge-crit">Critical</span></td>
+            </tr>
+            <tr>
+              <td><b>Animal</b></td>
+              <td>Livestock / Wildlife</td>
+              <td>Match: cow, sheep, dog, horse, bear, deer</td>
+              <td><span class="badge badge-low">Low–Med</span></td>
+            </tr>
+            <tr>
+              <td><b>Vehicle</b></td>
+              <td>Civilian / Commercial</td>
+              <td>Match: car, motorcycle, truck, bus</td>
+              <td><span class="badge badge-med">Medium</span></td>
+            </tr>
+            <tr>
+              <td><b>Vehicle</b></td>
+              <td>Unauthorized Intrusion</td>
+              <td>Vehicle inside designated restricted geofence</td>
+              <td><span class="badge badge-crit">Critical</span></td>
+            </tr>
+            <tr>
+              <td><b>Ambiguous</b></td>
+              <td>Foreign Dropped Object</td>
+              <td>Static object appears in previously clear zone</td>
+              <td><span class="badge badge-high">High</span></td>
+            </tr>
+            <tr>
+              <td><b>Ambiguous</b></td>
+              <td>Aerial / Drone</td>
+              <td>Small, fast-moving overhead detection</td>
+              <td><span class="badge badge-crit">Critical</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. Unified Risk Scoring Logic -->
+    <section>
+      <h2>4. Unified Risk Scoring Logic</h2>
+      <p>To ensure absolute consistency across Video Walls, Map Pins, and Alert Feeds, threat assessments are computed by a central weighted algorithm:</p>
+      
+      <div class="formula-box">
+        Risk Score = Base Risk + Geofence Multiplier + Time Weight + Behavioral Weight - Visibility Penalty
+      </div>
+
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Parameter</th>
+              <th>Condition / Rule</th>
+              <th>Score Weight</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>Geofence Multiplier</b></td>
+              <td>Inside Restricted / No-Entry Zone<br>Inside Buffer / Warning Zone</td>
+              <td><code>+2.0</code><br><code>+1.0</code></td>
+            </tr>
+            <tr>
+              <td><b>Time of Day Weight</b></td>
+              <td>Night Operations (22:00 – 05:00 IST)<br>Day Operations</td>
+              <td><code>+1.0</code><br><code>0.0</code></td>
+            </tr>
+            <tr>
+              <td><b>Behavioral Modifiers</b></td>
+              <td>Crawling / Tactical Posture<br>Group Convergence (3+ entities)<br>Loitering (>60s) or Fast Running</td>
+              <td><code>+2.0</code><br><code>+1.5</code><br><code>+1.0</code></td>
+            </tr>
+            <tr>
+              <td><b>Visibility Penalty</b></td>
+              <td>Adverse Weather (Fog / Heavy Rain) — adds confidence caveat</td>
+              <td><code>-0.5</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin-top: 12px; font-size: 13px;">
+        <b>Risk Band Mapping:</b> &nbsp; 
+        <span class="badge badge-low">0.0–1.9: LOW</span> &nbsp;
+        <span class="badge badge-med">2.0–3.9: MEDIUM</span> &nbsp;
+        <span class="badge badge-high">4.0–5.9: HIGH</span> &nbsp;
+        <span class="badge badge-crit">6.0+: CRITICAL</span>
+      </p>
+    </section>
+
+    <!-- 5. REST API Reference -->
+    <section>
+      <h2>5. Backend REST API Reference (:8000)</h2>
+      <p>The backend service (<code>object-detection-api</code>) exposes a clean, model-agnostic FastAPI interface:</p>
+
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Endpoint Path</th>
+              <th>Request Payload</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="badge badge-low">GET</span></td>
+              <td><code>/</code></td>
+              <td>None</td>
+              <td>Service metadata & supported COCO class list</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-low">GET</span></td>
+              <td><code>/health</code></td>
+              <td>None</td>
+              <td>Health check returning status ok & timestamp</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-med">POST</span></td>
+              <td><code>/detect</code></td>
+              <td><code>multipart/form-data</code> (file)</td>
+              <td>Runs full detection pipeline. Returns boxes, labels, confidence scores, and IDs</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-med">POST</span></td>
+              <td><code>/detect/classes</code></td>
+              <td><code>multipart/form-data</code> (file)</td>
+              <td>Returns unique array of detected class names</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-med">POST</span></td>
+              <td><code>/detect/summary</code></td>
+              <td><code>multipart/form-data</code> (file)</td>
+              <td>Returns aggregate counts (total, persons, animals, vehicles)</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-med">POST</span></td>
+              <td><code>/detect/filter</code></td>
+              <td>file + JSON <code>class_names</code></td>
+              <td>Returns detections matching only requested class array</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-med">POST</span></td>
+              <td><code>/detect/image</code></td>
+              <td><code>multipart/form-data</code> (file)</td>
+              <td>Returns binary JPEG image with rendered bounding boxes</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 6. Local Setup & Deployment -->
+    <section>
+      <h2>6. Setup & Local Deployment Guide</h2>
+      <div class="card" style="font-family: 'JetBrains Mono', monospace; font-size: 13px;">
+        <p style="margin-bottom: 8px; color: var(--accent-teal);"># 1. Backend API Startup (Python 3.10+)</p>
+        <p style="margin-bottom: 16px;">
+          cd object-detection-api<br>
+          python -m venv .venv &amp;&amp; .\.venv\Scripts\activate<br>
+          pip install -r requirements.txt<br>
+          uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+        </p>
+        <p style="margin-bottom: 8px; color: var(--accent-teal);"># 2. Frontend Application Startup (Node.js 18+)</p>
+        <p style="margin-bottom: 0;">
+          cd sentinel-frontend<br>
+          npm install<br>
+          npm run dev
+        </p>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    function toggleTheme() {
+      const body = document.body;
+      const currentTheme = body.getAttribute('data-theme');
+      const btn = document.getElementById('themeBtn');
+      
+      if (currentTheme === 'light') {
+        body.removeAttribute('data-theme');
+        btn.textContent = '☀️ Switch to Print/Light Theme';
+      } else {
+        body.setAttribute('data-theme', 'light');
+        btn.textContent = '🌙 Switch to Dark Theme';
+      }
+    }
+  </script>
+</body>
+</html>
